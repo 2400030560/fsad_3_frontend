@@ -1,0 +1,53 @@
+// src/pages/student/AssessmentList.jsx
+import React from "react";
+import { Link } from "react-router-dom";
+import StudentNav from "../../components/student/StudentNav";
+import { assessments } from "../../data/mockData";
+import { useAssessment } from "../../context/AssessmentContext";
+
+export default function AssessmentList() {
+  const { results } = useAssessment();
+
+  return (
+    <div className="page-wrapper">
+      <StudentNav />
+      <main className="main-content">
+        <div className="page-header">
+          <h1>Assessments</h1>
+          <p>Complete assessments to get personalized career recommendations</p>
+        </div>
+
+        <div className="assessment-grid">
+          {assessments.map((a) => {
+            const done = results.find((r) => r.assessmentId === a.id);
+            return (
+              <div key={a.id} className={`assessment-card ${done ? "done" : ""}`}>
+                <div className="assessment-icon">{a.icon}</div>
+                {done && <div className="done-badge">✓ Completed</div>}
+                <h3>{a.title}</h3>
+                <p>{a.description}</p>
+                <div className="assessment-meta">
+                  <span>⏱ {a.duration}</span>
+                  <span>❓ {a.questions.length} questions</span>
+                </div>
+                <div className="assessment-actions">
+                  <Link
+                    to={`/assessments/${a.id}`}
+                    className="btn-primary"
+                  >
+                    {done ? "Retake" : "Start Assessment"}
+                  </Link>
+                  {done && (
+                    <Link to="/results" className="btn-secondary">
+                      View Results
+                    </Link>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </main>
+    </div>
+  );
+}
