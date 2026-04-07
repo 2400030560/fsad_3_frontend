@@ -22,18 +22,21 @@ import ManageAssessments from "./pages/admin/ManageAssessments";
 
 import "./styles.css";
 
-export default function App() {
+function App() {
   return (
     <AuthProvider>
       <AssessmentProvider>
         <BrowserRouter>
           <Routes>
-            {/* Public */}
+
+            {/* Default redirect */}
             <Route path="/" element={<Navigate to="/login" replace />} />
+
+            {/* Public Routes */}
             <Route path="/login" element={<Login />} />
             <Route path="/admin/login" element={<AdminLogin />} />
 
-            {/* Student Protected */}
+            {/* Student Routes */}
             <Route
               path="/dashboard"
               element={
@@ -42,6 +45,7 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+
             <Route
               path="/careers"
               element={
@@ -50,6 +54,7 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+
             <Route
               path="/careers/:id"
               element={
@@ -58,6 +63,7 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+
             <Route
               path="/assessments"
               element={
@@ -66,6 +72,7 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+
             <Route
               path="/assessments/:id"
               element={
@@ -74,6 +81,7 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+
             <Route
               path="/results"
               element={
@@ -83,7 +91,7 @@ export default function App() {
               }
             />
 
-            {/* Admin Protected */}
+            {/* Admin Routes */}
             <Route
               path="/admin/dashboard"
               element={
@@ -92,6 +100,7 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+
             <Route
               path="/admin/careers"
               element={
@@ -100,6 +109,7 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+
             <Route
               path="/admin/assessments"
               element={
@@ -109,11 +119,14 @@ export default function App() {
               }
             />
 
-            {/* Catch-all */}
-            <Route path="*" element={<Navigate to="/" replace />} />
+            {/* Fallback */}
+            <Route path="*" element={<Navigate to="/login" replace />} />
+
           </Routes>
         </BrowserRouter>
       </AssessmentProvider>
     </AuthProvider>
   );
 }
+
+export default App;

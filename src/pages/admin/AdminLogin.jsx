@@ -10,11 +10,31 @@ export default function AdminLogin() {
   const { loginAdmin } = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const success = loginAdmin(email, password);
-    if (success) navigate("/admin/dashboard");
-    else setError("Invalid credentials. Use admin@careerapp.com / admin123");
+
+    try {
+      // 🔥 Call backend
+      const response = await fetch("http://localhost:8080/api/users");
+
+      const users = await response.json();
+
+      // Find admin user
+      const admin = users.find(
+        (u) =>
+          u.email === email &&
+          u.role === "ADMIN"
+      );
+
+      if (admin && password === "admin123") {
+        loginAdmin(email, password); // keep your existing context logic
+        navigate("/admin/dashboard");
+      } else {
+        setError("Invalid credentials. Use admin@careerapp.com / admin123");
+      }
+    } catch (err) {
+      setError("Server error. Make sure backend is running.");
+    }
   };
 
   return (

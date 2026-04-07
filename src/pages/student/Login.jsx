@@ -10,11 +10,28 @@ export default function Login() {
   const { loginStudent } = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const success = loginStudent(email, password);
-    if (success) navigate("/dashboard");
-    else setError("Invalid email or password. Try alex@student.com / pass123");
+
+    try {
+      // 🔥 fetch users from backend
+      const response = await fetch("http://localhost:8080/api/users");
+      const users = await response.json();
+
+      // 🔍 find matching student
+      const student = users.find(
+        (u) => u.email === email && u.role === "STUDENT"
+      );
+
+      if (student && password === "pass123") {
+        loginStudent(email, password);
+        navigate("/dashboard");
+      } else {
+        setError("Invalid email or password. Try alex@student.com / pass123");
+      }
+    } catch (err) {
+      setError("Server error. Make sure backend is running.");
+    }
   };
 
   return (
@@ -22,9 +39,10 @@ export default function Login() {
       <div className="auth-card">
         <div className="auth-header">
           <div className="auth-icon">🧭</div>
-          <h1>CareerCompass</h1>
+          <h1>Career Assessment</h1>
           <p>Discover your perfect career path</p>
         </div>
+
         <form onSubmit={handleSubmit} className="auth-form">
           <div className="form-group">
             <label>Email Address</label>
@@ -36,6 +54,7 @@ export default function Login() {
               required
             />
           </div>
+
           <div className="form-group">
             <label>Password</label>
             <input
@@ -46,15 +65,19 @@ export default function Login() {
               required
             />
           </div>
+
           {error && <div className="error-msg">{error}</div>}
+
           <button type="submit" className="btn-primary btn-full">
             Sign In
           </button>
         </form>
+
         <div className="auth-footer">
           <p className="demo-hint">
             Demo: <strong>alex@student.com</strong> / <strong>pass123</strong>
           </p>
+
           <Link to="/admin/login" className="alt-link">
             Admin Login →
           </Link>

@@ -1,8 +1,9 @@
 // src/pages/student/AssessmentQuiz.jsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import StudentNav from "../../components/student/StudentNav";
-import { assessments } from "../../data/mockData";
+// ❌ REMOVE mockData
+// import { assessments } from "../../data/mockData";
 import { useAssessment } from "../../context/AssessmentContext";
 
 export default function AssessmentQuiz() {
@@ -10,12 +11,25 @@ export default function AssessmentQuiz() {
   const navigate = useNavigate();
   const { submitResult } = useAssessment();
 
-  const assessment = assessments.find((a) => a.id === id);
+  // ✅ ADD state for backend data
+  const [assessment, setAssessment] = useState(null);
+
+  useEffect(() => {
+    fetch("http://localhost:8080/api/assessments")
+      .then(res => res.json())
+      .then(data => {
+        const found = data.find(a => a.id === parseInt(id));
+        setAssessment(found);
+      });
+  }, [id]);
+
   const [current, setCurrent] = useState(0);
   const [answers, setAnswers] = useState([]);
   const [selected, setSelected] = useState(null);
   const [submitted, setSubmitted] = useState(false);
 
+  // ⛔ Backend doesn’t have questions yet
+  // so we keep fallback
   if (!assessment) {
     return (
       <div className="page-wrapper">
@@ -30,12 +44,32 @@ export default function AssessmentQuiz() {
     );
   }
 
-  const questions = assessment.questions;
+  // ⚠️ TEMP fallback (since backend doesn't store questions yet)
+  const questions = [
+    {
+      text: "Do you enjoy problem solving?",
+      options: [
+        { label: "Yes", score: 20 },
+        { label: "Sometimes", score: 10 },
+        { label: "No", score: 5 }
+      ]
+    },
+    {
+      text: "Do you like creativity?",
+      options: [
+        { label: "Yes", score: 20 },
+        { label: "Sometimes", score: 10 },
+        { label: "No", score: 5 }
+      ]
+    }
+  ];
+
   const question = questions[current];
-  const progress = ((current) / questions.length) * 100;
+  const progress = (current / questions.length) * 100;
 
   const handleNext = () => {
     if (selected === null) return;
+
     const newAnswers = [...answers, selected];
 
     if (current < questions.length - 1) {
@@ -43,12 +77,22 @@ export default function AssessmentQuiz() {
       setCurrent(current + 1);
       setSelected(null);
     } else {
-      // Calculate trait counts
-      const traitCounts = {};
-      newAnswers.forEach((trait) => {
-        traitCounts[trait] = (traitCounts[trait] || 0) + 1;
+      // ✅ Calculate total score
+      const totalScore = newAnswers.reduce((sum, val) => sum + val, 0);
+
+      // 🔥 SEND TO BACKEND
+      fetch("http://localhost:8080/api/results", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          totalScore: totalScore,
+          userId: 1,              // ⚠️ replace later with logged-in user
+          assessmentId: assessment.id
+        })
       });
-      submitResult(assessment.id, traitCounts);
+
       setSubmitted(true);
     }
   };
@@ -61,7 +105,7 @@ export default function AssessmentQuiz() {
           <div className="quiz-complete">
             <div className="complete-icon">🎉</div>
             <h2>Assessment Complete!</h2>
-            <p>Your results have been saved. Check your personalized career recommendations.</p>
+            <p>Your results have been saved.</p>
             <div className="complete-actions">
               <button className="btn-primary" onClick={() => navigate("/results")}>
                 View My Results →
@@ -98,8 +142,8 @@ export default function AssessmentQuiz() {
               {question.options.map((opt, idx) => (
                 <button
                   key={idx}
-                  className={`option-btn ${selected === opt.trait ? "selected" : ""}`}
-                  onClick={() => setSelected(opt.trait)}
+                  className={`option-btn ${selected === opt.score ? "selected" : ""}`}
+                  onClick={() => setSelected(opt.score)}
                 >
                   <span className="option-letter">
                     {String.fromCharCode(65 + idx)}
@@ -108,6 +152,7 @@ export default function AssessmentQuiz() {
                 </button>
               ))}
             </div>
+
             <button
               className={`btn-primary btn-full next-btn ${selected === null ? "disabled" : ""}`}
               onClick={handleNext}

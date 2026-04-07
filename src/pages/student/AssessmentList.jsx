@@ -1,12 +1,24 @@
 // src/pages/student/AssessmentList.jsx
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import StudentNav from "../../components/student/StudentNav";
-import { assessments } from "../../data/mockData";
+// ❌ REMOVE mockData import
+// import { assessments } from "../../data/mockData";
 import { useAssessment } from "../../context/AssessmentContext";
 
 export default function AssessmentList() {
   const { results } = useAssessment();
+
+  // ✅ ADD state
+  const [assessments, setAssessments] = useState([]);
+
+  // ✅ FETCH from backend
+  useEffect(() => {
+    fetch("http://localhost:8080/api/assessments")
+      .then((res) => res.json())
+      .then((data) => setAssessments(data))
+      .catch((err) => console.error(err));
+  }, []);
 
   return (
     <div className="page-wrapper">
@@ -22,14 +34,19 @@ export default function AssessmentList() {
             const done = results.find((r) => r.assessmentId === a.id);
             return (
               <div key={a.id} className={`assessment-card ${done ? "done" : ""}`}>
-                <div className="assessment-icon">{a.icon}</div>
+                {/* ⚠️ icon might not exist from backend */}
+                <div className="assessment-icon">📋</div>
+
                 {done && <div className="done-badge">✓ Completed</div>}
+
                 <h3>{a.title}</h3>
                 <p>{a.description}</p>
+
                 <div className="assessment-meta">
-                  <span>⏱ {a.duration}</span>
-                  <span>❓ {a.questions.length} questions</span>
+                  <span>⏱ 10 mins</span>
+                  <span>❓ Questions</span>
                 </div>
+
                 <div className="assessment-actions">
                   <Link
                     to={`/assessments/${a.id}`}
@@ -37,6 +54,7 @@ export default function AssessmentList() {
                   >
                     {done ? "Retake" : "Start Assessment"}
                   </Link>
+
                   {done && (
                     <Link to="/results" className="btn-secondary">
                       View Results
