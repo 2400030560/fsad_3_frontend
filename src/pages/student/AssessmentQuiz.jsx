@@ -2,8 +2,6 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import StudentNav from "../../components/student/StudentNav";
-// ❌ REMOVE mockData
-// import { assessments } from "../../data/mockData";
 import { useAssessment } from "../../context/AssessmentContext";
 
 export default function AssessmentQuiz() {
@@ -11,25 +9,29 @@ export default function AssessmentQuiz() {
   const navigate = useNavigate();
   const { submitResult } = useAssessment();
 
-  // ✅ ADD state for backend data
   const [assessment, setAssessment] = useState(null);
 
+  // ✅ backend URL
+  const API = "https://fsad30project-production.up.railway.app";
+
   useEffect(() => {
-    fetch("http://localhost:8080/api/assessments")
-      .then(res => res.json())
+    fetch(`${API}/api/assessments`)
+      .then(res => {
+        if (!res.ok) throw new Error("Failed to fetch");
+        return res.json();
+      })
       .then(data => {
         const found = data.find(a => a.id === parseInt(id));
         setAssessment(found);
-      });
-  }, [id]);
+      })
+      .catch(err => console.error(err));
+  }, [id, API]); // ✅ FIXED dependency
 
   const [current, setCurrent] = useState(0);
   const [answers, setAnswers] = useState([]);
   const [selected, setSelected] = useState(null);
   const [submitted, setSubmitted] = useState(false);
 
-  // ⛔ Backend doesn’t have questions yet
-  // so we keep fallback
   if (!assessment) {
     return (
       <div className="page-wrapper">
@@ -44,7 +46,6 @@ export default function AssessmentQuiz() {
     );
   }
 
-  // ⚠️ TEMP fallback (since backend doesn't store questions yet)
   const questions = [
     {
       text: "Do you enjoy problem solving?",
@@ -77,21 +78,19 @@ export default function AssessmentQuiz() {
       setCurrent(current + 1);
       setSelected(null);
     } else {
-      // ✅ Calculate total score
       const totalScore = newAnswers.reduce((sum, val) => sum + val, 0);
 
-      // 🔥 SEND TO BACKEND
-      fetch("http://localhost:8080/api/results", {
+      fetch(`${API}/api/results`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
           totalScore: totalScore,
-          userId: 1,              // ⚠️ replace later with logged-in user
+          userId: 1,
           assessmentId: assessment.id
         })
-      });
+      }).catch(err => console.error(err)); // ✅ FIXED
 
       setSubmitted(true);
     }
@@ -158,7 +157,9 @@ export default function AssessmentQuiz() {
               onClick={handleNext}
               disabled={selected === null}
             >
-              {current === questions.length - 1 ? "Submit Assessment ✓" : "Next Question →"}
+              {current === questions.length - 1
+                ? "Submit Assessment ✓"
+                : "Next Question →"}
             </button>
           </div>
         </div>
